@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="es-AR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiosco y Mesa de Pool - Gestión Integral</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        pool: {
+                            DEFAULT: '#10b981', // Emerald 500
+                            dark: '#064e3b',
+                            light: '#34d399',
+                            glow: 'rgba(16, 185, 129, 0.25)'
+                        },
+                        beer: {
+                            DEFAULT: '#f59e0b', // Amber 500
+                            dark: '#78350f',
+                            light: '#fbbf24',
+                            glow: 'rgba(245, 158, 11, 0.25)'
+                        },
+                        night: {
+                            950: '#090b10',
+                            900: '#0f131a',
+                            800: '#161c26',
+                            700: '#1f2836'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090b10;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f131a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2836;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        .glass-panel {
+            background: rgba(22, 28, 38, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .neon-pool {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+        }
+        .neon-beer {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.2);
+        }
+        /* Hide number input arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-pool selection:text-night-950">
+
+    <!-- ==================== HEADER & NAVEGACIÓN ==================== -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center justify-between w-full sm:w-auto">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-pool to-emerald-700 flex items-center justify-center text-xl shadow-lg neon-pool">
+                        🎱
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg tracking-tight leading-none flex items-center gap-1.5">
+                            <span class="text-white">KIOSCO</span>
+                            <span class="text-pool">Y</span>
+                            <span class="text-beer">MESA DE POOL</span>
+                        </h1>
+                        <p class="text-xs text-slate-400 mt-0.5">Kiosco & Alquiler de Mesas</p>
+                    </div>
+                </div>
+
+                <!-- Voice Toggle Mobile & Desktop -->
+                <button id="btn-voice-toggle" onclick="toggleVoice()" title="Activar/Desactivar lectura por voz al cobrar"
+                    class="sm:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-pool/15 text-pool border-pool/30">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    <span id="voice-status-mobile">Voz ON</span>
+                </button>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex w-full sm:w-auto bg-night-950 p-1 rounded-2xl border border-slate-800/90">
+                <button onclick="switchTab('pos')" id="tab-pos"
+                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all bg-beer text-night-950 shadow-md">
+                    <i data-lucide="beer" class="w-4 h-4"></i>
+                    <span>Kiosco POS</span>
+                </button>
+                <button onclick="switchTab('pool')" id="tab-pool"
+                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white transition-all relative">
+                    <i data-lucide="disc" class="w-4 h-4"></i>
+                    <span>Alquiler Pool</span>
+                    <span id="badge-active-rentals" class="hidden ml-1 px-1.5 py-0.2 text-[10px] font-bold bg-pool text-night-950 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('caja')" id="tab-caja"
+                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white transition-all">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                    <span>Caja del Día</span>
+                </button>
+                <button onclick="switchTab('fiados')" id="tab-fiados"
+                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white transition-all">
+                    <i data-lucide="book-user" class="w-4 h-4"></i>
+                    <span>Fiados</span>
+                </button>
+            </nav>
+
+            <!-- Desktop Voice Toggle & Clock -->
+            <div class="hidden sm:flex items-center gap-3">
+                <button id="btn-voice-toggle-desktop" onclick="toggleVoice()" title="Lectura por voz al cobrar"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-pool/15 text-pool border-pool/30 hover:bg-pool/25">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    <span id="voice-status-desktop">Voz Activada</span>
+                </button>
+                <div class="text-right">
+                    <div id="live-clock" class="text-sm font-bold text-slate-200 font-mono">00:00</div>
+                    <div id="live-date" class="text-[11px] text-slate-400">Hoy</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
+
+        <!-- ========================================================== -->
+        <!-- PESTAÑA 1: PUNTO DE VENTA (KIOSCO DE BEBIDAS)              -->
+        <!-- ========================================================== -->
+        <section id="view-pos" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Catálogo de Productos (8 cols en desktop) -->
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                <!-- Barra de Búsqueda, Filtros y Botón Nuevo Producto -->
+                <div class="flex flex-col sm:flex-row gap-3 justify-between">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="pos-search" oninput="renderCatalog()" placeholder="Buscar cerveza, fernet, hielo, combo..."
+                            class="w-full bg-night-800 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-beer transition-colors">
+                    </div>
+                    <button onclick="openProductModal()"
+                        class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-beer border border-beer/30 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shrink-0">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Nuevo Producto</span>
+                    </button>
+                </div>
+
+                <!-- Categorías Pills -->
+                <div id="category-pills" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                    <!-- Generado dinámicamente -->
+                </div>
+
+                <!-- Grilla de Productos -->
+                <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    <!-- Tarjetas de producto generadas por JS -->
+                </div>
+            </div>
+
+            <!-- Carrito y Cobro Rápido (4 cols en desktop) -->
+            <div class="lg:col-span-4">
+                <div class="glass-panel rounded-2xl p-4 sm:p-5 sticky top-24 flex flex-col border border-slate-800 shadow-2xl">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-beer/20 text-beer flex items-center justify-center">
+                                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                            </div>
+                            <h2 class="font-bold text-base">Ticket Actual</h2>
+                        </div>
+                        <button onclick="clearCart()" class="text-xs text-slate-400 hover:text-rose-400 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-800 transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Vaciar</span>
+                        </button>
+                    </div>
+
+                    <!-- Lista de Items en Carrito -->
+                    <div id="cart-items" class="my-3 max-h-[340px] overflow-y-auto flex flex-col gap-2.5 pr-1">
+                        <!-- Items dinámicos -->
+                    </div>
+
+                    <!-- Resumen y Medio de Pago -->
+                    <div class="pt-3 border-t border-slate-800 flex flex-col gap-4">
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-sm text-slate-400 font-medium">Total a Cobrar</span>
+                            <span id="cart-total" class="text-3xl font-extrabold text-beer tracking-tight">$ 0</span>
+                        </div>
+
+                        <!-- Selector Medio de Pago -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Medio de Pago</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" onclick="selectPaymentMethod('Efectivo')" data-pay="Efectivo"
+                                    class="pay-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border text-xs font-semibold transition-all bg-pool/20 border-pool text-pool">
+                                    <i data-lucide="banknote" class="w-4 h-4"></i>
+                                    <span>Efectivo</span>
+                                </button>
+                                <button type="button" onclick="selectPaymentMethod('Mercado Pago')" data-pay="Mercado Pago"
+                                    class="pay-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border border-slate-700 bg-night-900 text-slate-400 hover:text-white text-xs font-semibold transition-all">
+                                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                                    <span>Mercado Pago</span>
+                                </button>
+                                <button type="button" onclick="selectPaymentMethod('Tarjeta')" data-pay="Tarjeta"
+                                    class="pay-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border border-slate-700 bg-night-900 text-slate-400 hover:text-white text-xs font-semibold transition-all">
+                                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                    <span>Déb / Créd</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Calculadora de Vuelto Rápido (solo visible si es Efectivo) -->
+                        <div id="cash-change-box" class="bg-night-900/90 p-3 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+                            <div class="flex-1">
+                                <label class="text-[11px] text-slate-400 block">Paga con ($)</label>
+                                <input type="number" id="cash-given" oninput="calculateChange()" placeholder="Ej: 20000"
+                                    class="w-full bg-night-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white mt-0.5 focus:outline-none focus:border-pool">
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[11px] text-slate-400 block">Vuelto</span>
+                                <span id="cash-change" class="text-base font-extrabold text-pool">$ 0</span>
+                            </div>
+                        </div>
+
+                        <!-- Botón Cobrar -->
+                        <button onclick="checkoutPOS()" id="btn-checkout"
+                            class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-pool to-emerald-600 hover:from-emerald-400 hover:to-pool text-night-950 font-extrabold text-base shadow-lg neon-pool transition-all flex items-center justify-center gap-2 active:scale-[0.98]">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                            <span>COBRAR Y REGISTRAR</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- PESTAÑA 2: ALQUILER DE POOL A DOMICILIO                    -->
+        <!-- ========================================================== -->
+        <section id="view-pool" class="hidden flex-col gap-6">
+            
+            <!-- Estado de Flota de Mesas -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2">
+                            <span class="text-pool">🎱</span> Flota de Mesas de Pool
+                        </h2>
+                        <p class="text-xs text-slate-400">Disponibilidad en tiempo real para envíos a domicilio</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="addNewTable()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Agregar Mesa
+                        </button>
+                        <button onclick="openRentalModal()" class="px-4 py-2 rounded-xl bg-pool hover:bg-emerald-400 text-night-950 text-xs sm:text-sm font-extrabold shadow-lg neon-pool flex items-center gap-1.5">
+                            <i data-lucide="calendar-plus" class="w-4 h-4"></i> Nuevo Alquiler
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de Mesas -->
+                <div id="pool-tables-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                    <!-- Mesas dinámicas -->
+                </div>
+            </div>
+
+            <!-- Listado de Alquileres Activos -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-base font-bold text-slate-200 flex items-center gap-2">
+                        <i data-lucide="truck" class="w-4 h-4 text-beer"></i>
+                        <span>Alquileres Activos en Domicilio</span>
+                    </h3>
+                    <span id="active-rentals-count-label" class="text-xs text-slate-400">0 en curso</span>
+                </div>
+
+                <div id="active-rentals-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Tarjetas de alquileres activos -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- PESTAÑA 3: CAJA Y RESUMEN DEL DÍA                          -->
+        <!-- ========================================================== -->
+        <section id="view-caja" class="hidden flex-col gap-6">
+            
+            <!-- KPIs Principales -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Total Bebidas -->
+                <div class="glass-panel rounded-2xl p-4 border-l-4 border-l-beer">
+                    <div class="flex items-center justify-between text-slate-400 mb-1">
+                        <span class="text-xs font-semibold uppercase">Kiosco Bebidas</span>
+                        <i data-lucide="beer" class="w-4 h-4 text-beer"></i>
+                    </div>
+                    <div id="kpi-drinks" class="text-2xl font-extrabold text-white">$ 0</div>
+                    <div id="kpi-drinks-count" class="text-xs text-slate-400 mt-1">0 ventas registradas</div>
+                </div>
+
+                <!-- Total Pool -->
+                <div class="glass-panel rounded-2xl p-4 border-l-4 border-l-pool">
+                    <div class="flex items-center justify-between text-slate-400 mb-1">
+                        <span class="text-xs font-semibold uppercase">Alquileres Pool</span>
+                        <i data-lucide="disc" class="w-4 h-4 text-pool"></i>
+                    </div>
+                    <div id="kpi-pool" class="text-2xl font-extrabold text-white">$ 0</div>
+                    <div id="kpi-pool-count" class="text-xs text-slate-400 mt-1">0 cobros de pool</div>
+                </div>
+
+                <!-- Efectivo vs Digital -->
+                <div class="glass-panel rounded-2xl p-4 border-l-4 border-l-sky-500">
+                    <div class="flex items-center justify-between text-slate-400 mb-1">
+                        <span class="text-xs font-semibold uppercase">Desglose Cobros</span>
+                        <i data-lucide="pie-chart" class="w-4 h-4 text-sky-400"></i>
+                    </div>
+                    <div class="flex justify-between items-center mt-1">
+                        <span class="text-xs text-slate-300">💵 Efectivo:</span>
+                        <span id="kpi-cash" class="text-sm font-bold text-emerald-400">$ 0</span>
+                    </div>
+                    <div class="flex justify-between items-center mt-1">
+                        <span class="text-xs text-slate-300">📱 MP / Tarjeta:</span>
+                        <span id="kpi-digital" class="text-sm font-bold text-sky-400">$ 0</span>
+                    </div>
+                </div>
+
+                <!-- Total General -->
+                <div class="glass-panel rounded-2xl p-4 bg-gradient-to-br from-night-800 to-emerald-950/40 border border-pool/40">
+                    <div class="flex items-center justify-between text-pool mb-1">
+                        <span class="text-xs font-bold uppercase">Total General Caja</span>
+                        <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    </div>
+                    <div id="kpi-total" class="text-3xl font-black text-pool">$ 0</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Turno actual acumulado</div>
+                </div>
+            </div>
+
+            <!-- Historial Unificado y Acciones de Cierre -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                    <div>
+                        <h3 class="text-base font-bold text-white">Movimientos de Caja</h3>
+                        <p class="text-xs text-slate-400">Registro cronológico de ventas de kiosco, señas y saldos de pool</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Filtro -->
+                        <select id="caja-filter" onchange="renderCaja()" class="bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 focus:outline-none">
+                            <option value="all">Todos los rubros</option>
+                            <option value="Bebidas">Solo Bebidas</option>
+                            <option value="Pool">Solo Pool</option>
+                        </select>
+                        <button onclick="exportCajaSummary()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-400 border border-sky-500/30 flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Resumen
+                        </button>
+                        <button onclick="openCloseRegisterModal()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs font-semibold text-rose-400 border border-rose-500/30 flex items-center gap-1.5">
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i> Cerrar Caja
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabla Responsiva -->
+                <div class="overflow-x-auto mt-3">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="text-[11px] font-bold uppercase text-slate-400 border-b border-slate-800">
+                                <th class="py-2.5 px-3">Hora</th>
+                                <th class="py-2.5 px-3">Rubro</th>
+                                <th class="py-2.5 px-3">Detalle</th>
+                                <th class="py-2.5 px-3">Pago</th>
+                                <th class="py-2.5 px-3 text-right">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="caja-transactions-body" class="divide-y divide-slate-800/60 text-sm">
+                            <!-- Filas dinámicas -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== MODAL: AGREGAR / EDITAR PRODUCTO ==================== -->
+    <div id="modal-product" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-night-800 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+                <h3 id="modal-product-title" class="font-bold text-lg text-white">Agregar Producto</h3>
+                <button onclick="closeProductModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-product" onsubmit="saveProduct(event)" class="mt-4 flex flex-col gap-3.5">
+                <input type="hidden" id="prod-id">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Nombre del Producto</label>
+                    <input type="text" id="prod-name" placeholder="Ej: Quilmes Litro Retornable" required
+                        class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-beer">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Categoría</label>
+                        <select id="prod-category" class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-beer">
+                            <option value="Cervezas">Cervezas</option>
+                            <option value="Combos">Combos (Fernet/Vodka)</option>
+                            <option value="Gaseosas">Gaseosas y Aguas</option>
+                            <option value="Aperitivos">Aperitivos y Vinos</option>
+                            <option value="Energizantes">Energizantes</option>
+                            <option value="Hielo y Extras">Hielo y Snacks</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Precio ($ ARS)</label>
+                        <input type="number" id="prod-price" placeholder="3500" required min="1"
+                            class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-beer focus:outline-none focus:border-beer">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Stock Disponible (unidades)</label>
+                    <input type="number" id="prod-stock" value="24" required min="0"
+                        class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-beer">
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t border-slate-700 mt-2">
+                    <button type="button" id="btn-delete-product" onclick="deleteProduct()" class="hidden text-xs text-rose-400 hover:underline font-semibold">
+                        Eliminar producto
+                    </button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-slate-700 text-xs font-semibold">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-beer text-night-950 text-xs font-extrabold">Guardar Producto</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+        <!-- ========================================================== -->
+        <!-- PESTAÑA 4: CUENTA CORRIENTE / FIADOS DEL KIOSCO             -->
+        <!-- ========================================================== -->
+        <section id="view-fiados" class="hidden flex-col gap-5">
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-white">📒 Fiados del Kiosco</h2>
+                        <p class="text-xs text-slate-400">Anotá lo que lleva cada cliente y registrá cuando te paga.</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[11px] uppercase text-slate-400 font-bold">Total pendiente</div>
+                        <div id="fiados-total" class="text-2xl font-extrabold text-rose-400">$ 0</div>
+                    </div>
+                </div>
+                <form onsubmit="addFiado(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3 rounded-xl bg-night-900/70 border border-slate-800">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Cliente *</label>
+                        <input id="fiado-client" required placeholder="Nombre del cliente" class="w-full bg-night-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Importe *</label>
+                        <input id="fiado-amount" required type="number" min="1" step="1" placeholder="Ej: 5000" class="w-full bg-night-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Detalle</label>
+                        <input id="fiado-note" placeholder="Qué llevó (opcional)" class="w-full bg-night-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full py-2 rounded-lg bg-beer text-night-950 text-sm font-extrabold">+ Anotar fiado</button>
+                    </div>
+                </form>
+            </div>
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-white">Deudas pendientes</h3>
+                    <span id="fiados-count" class="text-xs text-slate-400">0 registros</span>
+                </div>
+                <div id="fiados-list" class="space-y-3"></div>
+            </div>
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-slate-800">
+                <h3 class="font-bold text-white mb-3">Pagados / historial</h3>
+                <div id="fiados-paid-list" class="space-y-2"></div>
+            </div>
+        </section>
+
+    <!-- ==================== MODAL: NUEVO ALQUILER DE POOL ==================== -->
+    <div id="modal-rental" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-night-800 border border-slate-700 rounded-2xl w-full max-w-lg p-5 shadow-2xl my-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+                <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                    <span class="text-pool">🎱</span> <span id="rental-modal-title">Registrar Alquiler a Domicilio</span>
+                </h3>
+                <button onclick="closeRentalModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-rental" onsubmit="saveRental(event)" class="mt-4 flex flex-col gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Nombre del Cliente *</label>
+                        <input type="text" id="rent-client" placeholder="Ej: Martín Gómez" required
+                            class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pool">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">WhatsApp / Teléfono *</label>
+                        <input type="tel" id="rent-phone" placeholder="Ej: 1155443322" required
+                            class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pool">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Dirección de Entrega y Barrio *</label>
+                    <input type="text" id="rent-address" placeholder="Ej: Av. San Martín 1420, timbre B" required
+                        class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pool">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Mesa Disponible *</label>
+                        <select id="rent-table" required class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pool">
+                            <!-- Opciones dinámicas de mesas libres -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Modalidad de Alquiler</label>
+                        <select id="rent-modality" onchange="applyModalityPreset()" class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pool">
+                            <option value="6 hs" selected>6 hs</option>
+                            <option value="12 hs">12 hs</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Entrega (Fecha y Hora)</label>
+                        <input type="datetime-local" id="rent-start" onchange="applyModalityPreset()" required
+                            class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pool">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Retiro Pactado (Fecha y Hora)</label>
+                        <input type="datetime-local" id="rent-end" required
+                            class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pool">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 bg-night-900/90 p-3 rounded-xl border border-slate-700/80">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Precio Total ($)</label>
+                        <input type="number" id="rent-price" value="35000" oninput="updateRentalBalancePreview()" required min="0"
+                            class="w-full bg-night-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-pool">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Seña Pagada ($)</label>
+                        <input type="number" id="rent-deposit" value="5000" oninput="updateRentalBalancePreview()" required min="0"
+                            class="w-full bg-night-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-pool focus:outline-none focus:border-pool">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Saldo Restante</label>
+                        <div id="rent-balance-preview" class="py-1.5 px-2 text-sm font-extrabold text-beer">$ 10.000</div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Medio de Pago de la Seña (si abona ahora)</label>
+                    <select id="rent-pay-method" class="w-full bg-night-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pool">
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Mercado Pago">Mercado Pago / Transferencia</option>
+                        <option value="Tarjeta">Débito / Crédito</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-700 mt-1">
+                    <button type="button" onclick="closeRentalModal()" class="px-4 py-2.5 rounded-xl bg-slate-700 text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-pool hover:bg-emerald-400 text-night-950 text-xs font-extrabold shadow-lg" id="rent-submit-btn">Confirmar Alquiler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONFIRMACIÓN DE ACCIÓN (REEMPLAZA CONFIRM) ==================== -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-night-800 border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+            <h3 id="confirm-title" class="font-bold text-lg text-white mb-2">Confirmar acción</h3>
+            <p id="confirm-message" class="text-sm text-slate-300 mb-5">¿Estás seguro?</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold">Cancelar</button>
+                <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl bg-pool text-night-950 text-xs font-extrabold">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // --- ESTADO INICIAL Y DATOS POR DEFECTO (ARGENTINA) ---
+        const DEFAULT_PRODUCTS = [
+            { id: 'p1', name: '2 botella de cerveza', category: 'Cervezas', price: 6500, stock: 12, emoji: '🍺' },
+            { id: 'p2', name: '2 Lata brahama', category: 'Cervezas', price: 4800, stock: 5, emoji: '🥫' },
+            { id: 'p3', name: 'Fernet branca', category: 'Aperitivos', price: 19000, stock: 6, emoji: '🥃' },
+            { id: 'p4', name: 'Gancia + Manaos Lima', category: 'Combos', price: 8300, stock: 5, emoji: '🍋' },
+            { id: 'p5', name: 'Gancia', category: 'Aperitivos', price: 6800, stock: 1, emoji: '🍸' },
+            { id: 'p6', name: 'Manaos Lima', category: 'Gaseosas', price: 2000, stock: 6, emoji: '🥤' },
+            { id: 'p7', name: 'Manaos Naranja', category: 'Gaseosas', price: 2000, stock: 6, emoji: '🥤' },
+            { id: 'p8', name: 'Fernet Branca 750ml + Coca 2.25L', category: 'Combos', price: 22000, stock: 6, emoji: '🥃' },
+            { id: 'p9', name: 'Brahama Litro', category: 'Cervezas', price: 3500, stock: 12, emoji: '🍺' },
+            { id: 'p10', name: 'Brahma Lata 473ml', category: 'Cervezas', price: 2500, stock: 2, emoji: '🥫' },
+            { id: 'p11', name: '361 No Retonable', category: 'Cervezas', price: 2500, stock: 12, emoji: '🍺' },
+            { id: 'p12', name: 'Pack x6 Cerveza Lata 473ml', category: 'Cervezas', price: 9900, stock: 12, emoji: '📦' },
+            { id: 'p13', name: 'Coca-Cola 2.25L', category: 'Gaseosas', price: 4500, stock: 4, emoji: '🥤' },
+            { id: 'p14', name: 'Bolsa de Hielo 4kg', category: 'Hielo y Extras', price: 2500, stock: 25, emoji: '🧊' },
+            { id: 'p15', name: 'Speed Unlimited 250ml', category: 'Energizantes', price: 3600, stock: 2, emoji: '⚡' },
+            { id: 'p16', name: 'Federico + Speed', category: 'Combos', price: 8500, stock: 6, emoji: '🍹' },
+            { id: 'p17', name: 'Vino Alvear + Manaos', category: 'Combos', price: 4000, stock: 5, emoji: '🍷' },
+            { id: 'p18', name: 'Manaos Pomelo', category: 'Gaseosas', price: 2000, stock: 3, emoji: '🥤' },
+            { id: 'p19', name: 'Manaos Cola', category: 'Gaseosas', price: 2000, stock: 6, emoji: '🥤' }
+        ];
+
+        const DEFAULT_TABLES = [
+            { id: 'M1', name: 'Mesa #1 (Profesional 2.20m)', status: 'available' },
+            { id: 'M2', name: 'Mesa #2 (Clásica 2.00m)', status: 'available' },
+            { id: 'M3', name: 'Mesa #3 (Clásica 2.00m)', status: 'available' },
+            { id: 'M4', name: 'Mesa #4 (Compacta 1.80m)', status: 'available' }
+        ];
+
+        // --- VARIABLES DE ESTADO ---
+        let state = {
+            products: [],
+            cart: [],
+            selectedCategory: 'Todos',
+            paymentMethod: 'Efectivo',
+            voiceEnabled: true,
+            tables: [],
+            rentals: [],
+            transactions: [],
+            fiados: []
+        };
+
+        // --- UTILIDADES DE FORMATO ---
+        function formatARS(amount) {
+            return '$ ' + Number(amount || 0).toLocaleString('es-AR');
+        }
+
+        function generateId(prefix = 'id') {
+            return prefix + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+        }
+
+        // --- PERSISTENCIA LOCALSTORAGE ---
+        function loadState() {
+            try {
+                const savedProducts = localStorage.getItem('pd24_products');
+                const savedTables = localStorage.getItem('pd24_tables');
+                const savedRentals = localStorage.getItem('pd24_rentals');
+                const savedTransactions = localStorage.getItem('pd24_transactions');
+                const savedVoice = localStorage.getItem('pd24_voice');
+                const savedFiados = localStorage.getItem('pd24_fiados');
+
+                state.products = savedProducts ? JSON.parse(savedProducts) : [...DEFAULT_PRODUCTS];
+                state.tables = savedTables ? JSON.parse(savedTables) : [...DEFAULT_TABLES];
+                state.rentals = savedRentals ? JSON.parse(savedRentals) : [];
+                state.transactions = savedTransactions ? JSON.parse(savedTransactions) : [];
+                state.fiados = savedFiados ? JSON.parse(savedFiados) : [];
+                state.voiceEnabled = savedVoice !== null ? JSON.parse(savedVoice) : true;
+            } catch (e) {
+                console.error('Error cargando localStorage:', e);
+                state.products = [...DEFAULT_PRODUCTS];
+                state.tables = [...DEFAULT_TABLES];
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('pd24_products', JSON.stringify(state.products));
+                localStorage.setItem('pd24_tables', JSON.stringify(state.tables));
+                localStorage.setItem('pd24_rentals', JSON.stringify(state.rentals));
+                localStorage.setItem('pd24_transactions', JSON.stringify(state.transactions));
+                localStorage.setItem('pd24_fiados', JSON.stringify(state.fiados));
+                localStorage.setItem('pd24_voice', JSON.stringify(state.voiceEnabled));
+            } catch (e) {
+                console.error('Error guardando en localStorage:', e);
+            }
+        }
+
+        // --- LECTURA POR VOZ (WEB SPEECH API) ---
+        function speak(text) {
+            if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'es-AR';
+                utterance.rate = 1.05;
+                utterance.pitch = 1.0;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                console.warn('SpeechSynthesis no disponible:', e);
+            }
+        }
+
+        function toggleVoice() {
+            state.voiceEnabled = !state.voiceEnabled;
+            saveState();
+            updateVoiceUI();
+            if (state.voiceEnabled) {
+                speak('Lectura por voz activada');
+                showToast('Lectura por voz activada', 'success');
+            } else {
+                showToast('Lectura por voz silenciada', 'info');
+            }
+        }
+
+        function updateVoiceUI() {
+            const btnMobile = document.getElementById('btn-voice-toggle');
+            const btnDesktop = document.getElementById('btn-voice-toggle-desktop');
+            const statusMobile = document.getElementById('voice-status-mobile');
+            const statusDesktop = document.getElementById('voice-status-desktop');
+
+            if (state.voiceEnabled) {
+                btnMobile.className = 'sm:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-pool/15 text-pool border-pool/30';
+                btnDesktop.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-pool/15 text-pool border-pool/30 hover:bg-pool/25';
+                statusMobile.textContent = 'Voz ON';
+                statusDesktop.textContent = 'Voz Activada';
+            } else {
+                btnMobile.className = 'sm:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-slate-800 text-slate-400 border-slate-700';
+                btnDesktop.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-slate-800 text-slate-400 border-slate-700 hover:text-white';
+                statusMobile.textContent = 'Voz OFF';
+                statusDesktop.textContent = 'Voz Silenciada';
+            }
+        }
+
+        // --- NOTIFICACIONES TOAST ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-night-800 border-pool text-white shadow-pool/20',
+                beer: 'bg-night-800 border-beer text-white shadow-beer/20',
+                error: 'bg-night-800 border-rose-500 text-rose-200',
+                info: 'bg-night-800 border-slate-600 text-slate-200'
+            };
+            const icons = {
+                success: '✅',
+                beer: '🍻',
+                error: '⚠️',
+                info: 'ℹ️'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${icons[type]}</span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- NAVEGACIÓN ENTRE PESTAÑAS ---
+        function switchTab(tabName) {
+            const views = ['pos', 'pool', 'caja', 'fiados'];
+            views.forEach(v => {
+                const section = document.getElementById(`view-${v}`);
+                const btn = document.getElementById(`tab-${v}`);
+                if (v === tabName) {
+                    section.classList.remove('hidden');
+                    if (v !== 'pos') section.classList.add('flex');
+                    btn.className = v === 'pool'
+                        ? 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all bg-pool text-night-950 shadow-md relative'
+                        : 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all bg-beer text-night-950 shadow-md relative';
+                } else {
+                    section.classList.add('hidden');
+                    section.classList.remove('flex');
+                    btn.className = 'flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white transition-all relative';
+                }
+            });
+
+            if (tabName === 'pool') renderPoolView();
+            if (tabName === 'caja') renderCaja();
+            if (tabName === 'fiados') renderFiados();
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // MÓDULO 1: PUNTO DE VENTA (KIOSCO DE BEBIDAS)
+        // =========================================================================
+        function renderCategories() {
+            const categories = ['Todos', 'Cervezas', 'Combos', 'Gaseosas', 'Aperitivos', 'Energizantes', 'Hielo y Extras'];
+            const container = document.getElementById('category-pills');
+            container.innerHTML = categories.map(cat => {
+                const active = state.selectedCategory === cat;
+                return `
+                    <button onclick="selectCategory('${cat}')"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
+                            active 
+                            ? 'bg-beer text-night-950 border-beer shadow-sm' 
+                            : 'bg-night-800 text-slate-300 border-slate-700/80 hover:border-slate-500'
+                        }">
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            state.selectedCategory = cat;
+            renderCategories();
+            renderCatalog();
+        }
+
+        function renderCatalog() {
+            const query = document.getElementById('pos-search').value.toLowerCase().trim();
+            const grid = document.getElementById('product-grid');
+
+            const filtered = state.products.filter(p => {
+                const matchesCat = state.selectedCategory === 'Todos' || p.category === state.selectedCategory;
+                const matchesSearch = p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query);
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 text-center glass-panel rounded-2xl">
+                        <div class="text-4xl mb-2">🔍</div>
+                        <p class="text-slate-300 font-semibold">No se encontraron bebidas</p>
+                        <p class="text-xs text-slate-400 mt-1">Probá con otro filtro o agregá un producto nuevo.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(prod => {
+                const lowStock = prod.stock <= 5;
+                const outOfStock = prod.stock <= 0;
+                return `
+                    <div class="group relative glass-panel rounded-2xl p-3.5 flex flex-col justify-between border border-slate-800 hover:border-beer/60 transition-all ${outOfStock ? 'opacity-55' : 'cursor-pointer active:scale-[0.98]'}"
+                         onclick="${outOfStock ? '' : `addToCart('${prod.id}')`}">
+                        
+                        <!-- Botón Editar Producto -->
+                        <button onclick="event.stopPropagation(); openProductModal('${prod.id}')" title="Editar precio o stock"
+                            class="absolute top-2.5 right-2.5 w-7 h-7 rounded-lg bg-night-900/90 text-slate-400 hover:text-beer border border-slate-700/80 flex items-center justify-center opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+
+                        <div>
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${prod.category}</span>
+                            <h3 class="font-bold text-sm text-slate-100 leading-snug mt-0.5 line-clamp-2">${prod.name}</h3>
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
+                            <span class="font-extrabold text-base text-beer">${formatARS(prod.price)}</span>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                                outOfStock ? 'bg-rose-500/20 text-rose-400' :
+                                lowStock ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'
+                            }">
+                                ${outOfStock ? 'Sin stock' : `Stock: ${prod.stock}`}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function addToCart(productId) {
+            const product = state.products.find(p => p.id === productId);
+            if (!product || product.stock <= 0) return;
+
+            const existing = state.cart.find(item => item.productId === productId);
+            if (existing) {
+                if (existing.qty >= product.stock) {
+                    showToast(`Stock máximo alcanzado (${product.stock} u.)`, 'error');
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                state.cart.push({
+                    productId: product.id,
+                    name: product.name,
+                    price: product.price,
+                    qty: 1
+                });
+            }
+            renderCart();
+        }
+
+        function updateCartQty(productId, delta) {
+            const index = state.cart.findIndex(item => item.productId === productId);
+            if (index === -1) return;
+
+            const product = state.products.find(p => p.id === productId);
+            const newQty = state.cart[index].qty + delta;
+
+            if (newQty <= 0) {
+                state.cart.splice(index, 1);
+            } else if (product && newQty > product.stock) {
+                showToast(`Solo hay ${product.stock} unidades en stock`, 'error');
+                return;
+            } else {
+                state.cart[index].qty = newQty;
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            state.cart = [];
+            document.getElementById('cash-given').value = '';
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const totalEl = document.getElementById('cart-total');
+
+            if (state.cart.length === 0) {
+                container.innerHTML = `
+                    <div class="py-10 text-center text-slate-500 flex flex-col items-center">
+                        <i data-lucide="shopping-bag" class="w-8 h-8 mb-2 opacity-40"></i>
+                        <p class="text-xs font-medium">Tocá los productos para sumar al ticket</p>
+                    </div>
+                `;
+                totalEl.textContent = '$ 0';
+                calculateChange();
+                lucide.createIcons();
+                return;
+            }
+
+            let total = 0;
+            container.innerHTML = state.cart.map(item => {
+                const subtotal = item.price * item.qty;
+                total += subtotal;
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-night-900/90 p-2.5 rounded-xl border border-slate-800">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-100 truncate">${item.name}</p>
+                                <p class="text-[11px] text-beer font-semibold">${formatARS(subtotal)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="updateCartQty('${item.productId}', -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center">-</button>
+                            <span class="w-6 text-center text-xs font-extrabold">${item.qty}</span>
+                            <button onclick="updateCartQty('${item.productId}', 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-pool font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            totalEl.textContent = formatARS(total);
+            calculateChange();
+            lucide.createIcons();
+        }
+
+        function selectPaymentMethod(method) {
+            state.paymentMethod = method;
+            document.querySelectorAll('.pay-btn').forEach(btn => {
+                if (btn.dataset.pay === method) {
+                    btn.className = 'pay-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border text-xs font-bold transition-all bg-pool/20 border-pool text-pool shadow-sm';
+                } else {
+                    btn.className = 'pay-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border border-slate-700 bg-night-900 text-slate-400 hover:text-white text-xs font-semibold transition-all';
+                }
+            });
+
+            const cashBox = document.getElementById('cash-change-box');
+            if (method === 'Efectivo') {
+                cashBox.classList.remove('hidden');
+            } else {
+                cashBox.classList.add('hidden');
+            }
+        }
+
+        function calculateChange() {
+            const total = state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const given = Number(document.getElementById('cash-given').value || 0);
+            const changeEl = document.getElementById('cash-change');
+
+            if (given > total && total > 0) {
+                changeEl.textContent = formatARS(given - total);
+                changeEl.className = 'text-base font-extrabold text-pool';
+            } else {
+                changeEl.textContent = '$ 0';
+                changeEl.className = 'text-base font-extrabold text-slate-500';
+            }
+        }
+
+        function checkoutPOS() {
+            if (state.cart.length === 0) {
+                showToast('El carrito está vacío', 'error');
+                return;
+            }
+
+            const total = state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const summaryItems = state.cart.map(i => `${i.qty}x ${i.name}`).join(', ');
+
+            // Descontar stock
+            state.cart.forEach(cartItem => {
+                const prod = state.products.find(p => p.id === cartItem.productId);
+                if (prod) {
+                    prod.stock = Math.max(0, prod.stock - cartItem.qty);
+                }
+            });
+
+            // Registrar movimiento en caja
+            state.transactions.unshift({
+                id: generateId('tx'),
+                timestamp: new Date().toISOString(),
+                category: 'Bebidas',
+                detail: summaryItems,
+                method: state.paymentMethod,
+                amount: total
+            });
+
+            saveState();
+
+            // Lectura por voz
+            speak(`Venta cobrada por ${total} pesos en ${state.paymentMethod}`);
+            showToast(`Venta registrada: ${formatARS(total)} (${state.paymentMethod})`, 'beer');
+
+            clearCart();
+            renderCatalog();
+        }
+
+        // --- CRUD DE PRODUCTOS ---
+        function openProductModal(productId = null) {
+            const modal = document.getElementById('modal-product');
+            const title = document.getElementById('modal-product-title');
+            const btnDelete = document.getElementById('btn-delete-product');
+
+            if (productId) {
+                const prod = state.products.find(p => p.id === productId);
+                if (!prod) return;
+                title.textContent = 'Editar Producto';
+                document.getElementById('prod-id').value = prod.id;
+                document.getElementById('prod-name').value = prod.name;
+                document.getElementById('prod-category').value = prod.category;
+                document.getElementById('prod-price').value = prod.price;
+                document.getElementById('prod-stock').value = prod.stock;
+                btnDelete.classList.remove('hidden');
+            } else {
+                title.textContent = 'Nuevo Producto';
+                document.getElementById('form-product').reset();
+                document.getElementById('prod-id').value = '';
+                btnDelete.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('modal-product');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value.trim();
+            const category = document.getElementById('prod-category').value;
+            const price = Number(document.getElementById('prod-price').value);
+            const stock = Number(document.getElementById('prod-stock').value);
+
+            if (id) {
+                const idx = state.products.findIndex(p => p.id === id);
+                if (idx !== -1) {
+                    state.products[idx] = { ...state.products[idx], name, category, price, stock };
+                }
+                showToast('Producto actualizado', 'success');
+            } else {
+                state.products.unshift({
+                    id: generateId('prod'),
+                    name, category, price, stock
+                });
+                showToast('Producto agregado al catálogo', 'success');
+            }
+
+            saveState();
+            closeProductModal();
+            renderCatalog();
+        }
+
+        function deleteProduct() {
+            const id = document.getElementById('prod-id').value;
+            if (!id) return;
+            state.products = state.products.filter(p => p.id !== id);
+            state.cart = state.cart.filter(c => c.productId !== id);
+            saveState();
+            closeProductModal();
+            renderCatalog();
+            renderCart();
+            showToast('Producto eliminado', 'info');
+        }
+
+        // =========================================================================
+        // MÓDULO 2: ALQUILER DE POOL A DOMICILIO
+        // =========================================================================
+        function renderPoolView() {
+            renderTablesGrid();
+            renderActiveRentals();
+            updateActiveRentalsBadge();
+        }
+
+        function updateActiveRentalsBadge() {
+            const count = state.rentals.length;
+            const badge = document.getElementById('badge-active-rentals');
+            const label = document.getElementById('active-rentals-count-label');
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+            if (label) label.textContent = `${count} en curso`;
+        }
+
+        function renderTablesGrid() {
+            const grid = document.getElementById('pool-tables-grid');
+            grid.innerHTML = state.tables.map(table => {
+                const activeRental = state.rentals.find(r => r.tableId === table.id);
+                const isRented = Boolean(activeRental);
+
+                return `
+                    <div class="p-3.5 rounded-2xl border transition-all flex flex-col justify-between ${
+                        isRented 
+                        ? 'bg-amber-950/20 border-beer/40' 
+                        : 'bg-emerald-950/20 border-pool/40'
+                    }">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded-md ${
+                                isRented ? 'bg-beer/20 text-beer' : 'bg-pool/20 text-pool'
+                            }">
+                                ${isRented ? 'ALQUILADA' : 'DISPONIBLE'}
+                            </span>
+                            <span class="text-lg">🎱</span>
+                        </div>
+                        <h4 class="font-bold text-sm text-white">${table.name}</h4>
+                        <p class="text-[11px] text-slate-400 mt-1 truncate">
+                            ${isRented ? `Cliente: ${activeRental.client}` : 'Lista para salir'}
+                        </p>
+                        <button onclick="editTable('${table.id}')" class="mt-3 w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center gap-1">
+                            ✏️ Editar mesa
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addNewTable() {
+            const nextNum = state.tables.length + 1;
+            state.tables.push({
+                id: 'M' + Date.now().toString().slice(-3),
+                name: `Mesa #${nextNum} (Pool 2.00m)`,
+                status: 'available'
+            });
+            saveState();
+            renderPoolView();
+            showToast(`Mesa #${nextNum} agregada a la flota`, 'success');
+        }
+
+        function editTable(tableId) {
+            const table = state.tables.find(t => t.id === tableId);
+            if (!table) return;
+            const newName = prompt('Editar nombre o descripción de la mesa:', table.name);
+            if (newName === null) return;
+            if (!newName.trim()) {
+                showToast('El nombre de la mesa no puede quedar vacío', 'error');
+                return;
+            }
+            table.name = newName.trim();
+            saveState();
+            renderPoolView();
+            showToast('Mesa actualizada correctamente', 'success');
+        }
+
+        function getRentalStatusInfo(endIso) {
+            const now = new Date();
+            const end = new Date(endIso);
+            const diffMs = end - now;
+            const diffHours = diffMs / (1000 * 60 * 60);
+
+            if (diffMs < 0) {
+                return {
+                    label: 'VENCIDO / RETIRAR',
+                    badgeClass: 'bg-rose-500/20 text-rose-400 border-rose-500/40 animate-pulse',
+                    cardBorder: 'border-rose-500/50'
+                };
+            } else if (diffHours <= 2) {
+                return {
+                    label: 'POR VENCER PRONTO',
+                    badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                    cardBorder: 'border-beer/50'
+                };
+            } else {
+                return {
+                    label: 'EN CURSO',
+                    badgeClass: 'bg-pool/20 text-pool border-pool/40',
+                    cardBorder: 'border-slate-800'
+                };
+            }
+        }
+
+        function formatDateTimeAR(isoStr) {
+            if (!isoStr) return '-';
+            const d = new Date(isoStr);
+            return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' +
+                   d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + 'hs';
+        }
+
+        function renderActiveRentals() {
+            const list = document.getElementById('active-rentals-list');
+
+            if (state.rentals.length === 0) {
+                list.innerHTML = `
+                    <div class="col-span-full glass-panel rounded-2xl p-10 text-center border border-slate-800">
+                        <div class="text-4xl mb-2">🎱</div>
+                        <h4 class="font-bold text-slate-200">No hay mesas alquiladas en este momento</h4>
+                        <p class="text-xs text-slate-400 mt-1 mb-4">Registrá un nuevo envío a domicilio para controlar horarios, señas y saldos.</p>
+                        <button onclick="openRentalModal()" class="px-4 py-2 rounded-xl bg-pool text-night-950 text-xs font-extrabold">
+                            + Registrar Primer Alquiler
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = state.rentals.map(rent => {
+                const table = state.tables.find(t => t.id === rent.tableId);
+                const tableName = table ? table.name : 'Mesa Pool';
+                const balance = Math.max(0, rent.price - rent.deposit);
+                const isPaid = balance === 0;
+                const status = getRentalStatusInfo(rent.end);
+
+                // Armar mensaje de WhatsApp
+                const cleanPhone = rent.phone.replace(/\D/g, '');
+                const waPhone = cleanPhone.startsWith('54') ? cleanPhone : `549${cleanPhone}`;
+                const waText = encodeURIComponent(
+                    `¡Hola ${rent.client}! 🎱 Te escribimos de *Pool & Drinks 24hs*.\n` +
+                    `📋 *Detalle de tu alquiler:*\n` +
+                    `• Mesa: ${tableName}\n` +
+                    `• Modalidad: ${rent.modality}\n` +
+                    `• Retiro pactado: ${formatDateTimeAR(rent.end)}\n` +
+                    `• Total: ${formatARS(rent.price)} | Abonado: ${formatARS(rent.deposit)}\n` +
+                    `• *Saldo pendiente: ${formatARS(balance)}*\n\n` +
+                    `¡Que disfruten las partidas! Avisanos si necesitás bebidas o hielo 🍻🧊`
+                );
+
+                return `
+                    <div class="glass-panel rounded-2xl p-4 border ${status.cardBorder} flex flex-col justify-between gap-4 shadow-lg">
+                        <div>
+                            <!-- Header Tarjeta -->
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">
+                                    ${status.label}
+                                </span>
+                                <span class="text-xs font-bold text-slate-300 bg-night-900 px-2.5 py-0.5 rounded-lg border border-slate-800">
+                                    ${rent.modality}
+                                </span>
+                            </div>
+
+                            <h4 class="font-extrabold text-base text-white">${rent.client}</h4>
+                            <p class="text-xs text-pool font-semibold mt-0.5">🎱 ${tableName}</p>
+                            
+                            <div class="mt-2.5 space-y-1 text-xs text-slate-300 bg-night-900/80 p-2.5 rounded-xl border border-slate-800/80">
+                                <div class="flex items-start gap-1.5">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-beer shrink-0 mt-0.5"></i>
+                                    <span>${rent.address}</span>
+                                </div>
+                                <div class="flex items-center justify-between pt-1 text-[11px] text-slate-400">
+                                    <span>Entrega: <strong class="text-slate-200">${formatDateTimeAR(rent.start)}</strong></span>
+                                    <span>Retiro: <strong class="text-beer">${formatDateTimeAR(rent.end)}</strong></span>
+                                </div>
+                            </div>
+
+                            <!-- Finanzas del Alquiler -->
+                            <div class="mt-3 grid grid-cols-3 gap-2 text-center bg-night-950/70 p-2 rounded-xl border border-slate-800">
+                                <div>
+                                    <span class="block text-[10px] text-slate-400">Total</span>
+                                    <span class="text-xs font-bold text-white">${formatARS(rent.price)}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] text-slate-400">Pagado</span>
+                                    <span class="text-xs font-bold text-pool">${formatARS(rent.deposit)}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] text-slate-400">Saldo</span>
+                                    <span class="text-xs font-extrabold ${isPaid ? 'text-pool' : 'text-rose-400'}">
+                                        ${isPaid ? 'SALDADO' : formatARS(balance)}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Acciones -->
+                        <div class="flex flex-col gap-2 pt-2 border-t border-slate-800">
+                            <div class="grid grid-cols-2 gap-2">
+                                <a href="https://wa.me/${waPhone}?text=${waText}" target="_blank" rel="noopener noreferrer"
+                                    class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all">
+                                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                                    <span>WhatsApp</span>
+                                </a>
+
+                                ${!isPaid ? `
+                                    <button onclick="payRentalBalance('${rent.id}')"
+                                        class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-beer/20 hover:bg-beer/30 text-beer border border-beer/40 text-xs font-bold transition-all">
+                                        <i data-lucide="dollar-sign" class="w-3.5 h-3.5"></i>
+                                        <span>Cobrar Saldo</span>
+                                    </button>
+                                ` : `
+                                    <div class="flex items-center justify-center gap-1 py-2 px-3 rounded-xl bg-slate-800/60 text-pool text-xs font-bold">
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                        <span>Pago Completo</span>
+                                    </div>
+                                `}
+                            </div>
+
+                            <button onclick="confirmFinishRental('${rent.id}')"
+                                class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-pool hover:text-night-950 text-slate-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+                                <span>Finalizar y Retirar Mesa</span>
+                            </button>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="openRentalModal('${rent.id}')" class="py-2 px-3 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs font-bold">✏️ Modificar alquiler</button>
+                                <button onclick="cancelRental('${rent.id}')" class="py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold">🗑️ Cancelar / Eliminar</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        let editingRentalId = null;
+
+        function openRentalModal(rentalId = null) {
+            editingRentalId = rentalId;
+            const rent = rentalId ? state.rentals.find(r => r.id === rentalId) : null;
+            if (rentalId && !rent) return;
+            const rentedIds = state.rentals.filter(r => r.id !== rentalId).map(r => r.tableId);
+            const availableTables = state.tables.filter(t => !rentedIds.includes(t.id));
+            if (!rent && availableTables.length === 0) {
+                showToast('No hay mesas disponibles en este momento', 'error');
+                return;
+            }
+
+            const select = document.getElementById('rent-table');
+            select.innerHTML = availableTables.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+            document.getElementById('form-rental').reset();
+            document.getElementById('rent-deposit').disabled = Boolean(rent);
+            document.getElementById('rent-deposit').title = rent ? 'La seña ya registrada se conserva para no alterar la caja.' : '';
+            document.getElementById('rental-modal-title').textContent = rent ? 'Modificar Alquiler Confirmado' : 'Registrar Alquiler a Domicilio';
+            document.getElementById('rent-submit-btn').textContent = rent ? 'Guardar Cambios' : 'Confirmar Alquiler';
+
+            if (rent) {
+                document.getElementById('rent-client').value = rent.client || '';
+                document.getElementById('rent-phone').value = rent.phone || '';
+                document.getElementById('rent-address').value = rent.address || '';
+                document.getElementById('rent-table').value = rent.tableId;
+                document.getElementById('rent-modality').value = rent.modality || '6 hs';
+                document.getElementById('rent-start').value = rent.start || '';
+                document.getElementById('rent-end').value = rent.end || '';
+                document.getElementById('rent-price').value = rent.price || 0;
+                document.getElementById('rent-deposit').value = rent.deposit || 0;
+            } else {
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                document.getElementById('rent-start').value = now.toISOString().slice(0, 16);
+                document.getElementById('rent-modality').value = '6 hs';
+                document.getElementById('rent-deposit').value = 5000;
+                applyModalityPreset();
+            }
+            updateRentalBalancePreview();
+            const modal = document.getElementById('modal-rental');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cancelRental(rentalId) {
+            const rent = state.rentals.find(r => r.id === rentalId);
+            if (!rent) return;
+            openConfirmModal(
+                'Cancelar / Eliminar Alquiler',
+                `¿Querés eliminar el alquiler confirmado de ${rent.client}? La mesa quedará disponible. Los pagos o señas ya ingresados seguirán registrados en caja.`,
+                () => {
+                    state.rentals = state.rentals.filter(r => r.id !== rentalId);
+                    saveState();
+                    renderPoolView();
+                    showToast('Alquiler cancelado y mesa liberada', 'info');
+                }
+            );
+        }
+
+        function closeRentalModal() {
+            editingRentalId = null;
+            document.getElementById('rent-deposit').disabled = false;
+            const modal = document.getElementById('modal-rental');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function applyModalityPreset() {
+            const mod = document.getElementById('rent-modality').value;
+            const startVal = document.getElementById('rent-start').value;
+            if (!startVal) return;
+
+            const startDate = new Date(startVal);
+            let addHours = 6;
+            let suggestedPrice = 35000;
+
+            if (mod === '12 hs') {
+                addHours = 12;
+                suggestedPrice = 40000;
+            } else {
+                addHours = 6;
+                suggestedPrice = 35000;
+            }
+
+            const endDate = new Date(startDate.getTime() + addHours * 60 * 60 * 1000);
+            endDate.setMinutes(endDate.getMinutes() - endDate.getTimezoneOffset());
+            document.getElementById('rent-end').value = endDate.toISOString().slice(0, 16);
+            document.getElementById('rent-price').value = suggestedPrice;
+            updateRentalBalancePreview();
+        }
+
+        function updateRentalBalancePreview() {
+            const price = Number(document.getElementById('rent-price').value || 0);
+            const deposit = Number(document.getElementById('rent-deposit').value || 0);
+            const balance = Math.max(0, price - deposit);
+            document.getElementById('rent-balance-preview').textContent = formatARS(balance);
+        }
+
+        function saveRental(e) {
+            e.preventDefault();
+            const client = document.getElementById('rent-client').value.trim();
+            const phone = document.getElementById('rent-phone').value.trim();
+            const address = document.getElementById('rent-address').value.trim();
+            const tableId = document.getElementById('rent-table').value;
+            const modality = document.getElementById('rent-modality').value;
+            const start = document.getElementById('rent-start').value;
+            const end = document.getElementById('rent-end').value;
+            const price = Number(document.getElementById('rent-price').value);
+            const deposit = Number(document.getElementById('rent-deposit').value);
+            const payMethod = document.getElementById('rent-pay-method').value;
+
+            if (editingRentalId) {
+                const existing = state.rentals.find(r => r.id === editingRentalId);
+                if (!existing) return;
+                existing.client = client;
+                existing.phone = phone;
+                existing.address = address;
+                existing.tableId = tableId;
+                existing.modality = modality;
+                existing.start = start;
+                existing.end = end;
+                existing.price = price;
+                // La seña se conserva: modificarla aquí podría desajustar los movimientos de caja.
+                closeRentalModal();
+                saveState();
+                renderPoolView();
+                showToast('Alquiler actualizado correctamente', 'success');
+                editingRentalId = null;
+                return;
+            }
+
+            const newRental = {
+                id: generateId('rent'),
+                client, phone, address, tableId, modality, start, end, price, deposit
+            };
+
+            state.rentals.unshift(newRental);
+
+            // Si hubo seña/pago inicial, impactar en caja
+            if (deposit > 0) {
+                const table = state.tables.find(t => t.id === tableId);
+                state.transactions.unshift({
+                    id: generateId('tx'),
+                    timestamp: new Date().toISOString(),
+                    category: 'Pool',
+                    detail: `Seña/Pago Alquiler ${table ? table.name : ''} - ${client}`,
+                    method: payMethod,
+                    amount: deposit
+                });
+                speak(`Alquiler registrado. Ingresó seña de ${deposit} pesos`);
+            } else {
+                speak('Alquiler de mesa registrado');
+            }
+
+            saveState();
+            closeRentalModal();
+            document.getElementById('form-rental').reset();
+            renderPoolView();
+            showToast('Alquiler registrado correctamente', 'success');
+        }
+
+        function payRentalBalance(rentalId) {
+            const rent = state.rentals.find(r => r.id === rentalId);
+            if (!rent) return;
+            const balance = Math.max(0, rent.price - rent.deposit);
+            if (balance <= 0) return;
+
+            openConfirmModal(
+                'Cobrar Saldo Pendiente',
+                `¿Confirmás el cobro del saldo restante de ${formatARS(balance)} a ${rent.client}? Se sumará a la caja del día.`,
+                () => {
+                    rent.deposit = rent.price;
+                    const table = state.tables.find(t => t.id === rent.tableId);
+                    state.transactions.unshift({
+                        id: generateId('tx'),
+                        timestamp: new Date().toISOString(),
+                        category: 'Pool',
+                        detail: `Saldo Alquiler ${table ? table.name : ''} - ${rent.client}`,
+                        method: 'Efectivo',
+                        amount: balance
+                    });
+                    saveState();
+                    renderPoolView();
+                    speak(`Saldo cobrado por ${balance} pesos`);
+                    showToast(`Saldo de ${formatARS(balance)} ingresado a caja`, 'success');
+                }
+            );
+        }
+
+        function confirmFinishRental(rentalId) {
+            const rent = state.rentals.find(r => r.id === rentalId);
+            if (!rent) return;
+            const balance = Math.max(0, rent.price - rent.deposit);
+
+            const msg = balance > 0
+                ? `Aún queda un saldo pendiente de ${formatARS(balance)}. Al finalizar y retirar la mesa, se cobrará el saldo automáticamente y la mesa quedará disponible.`
+                : `¿Confirmás que retiraste la mesa de ${rent.client}? La mesa volverá a figurar como disponible.`;
+
+            openConfirmModal('Finalizar y Retirar Mesa', msg, () => {
+                if (balance > 0) {
+                    const table = state.tables.find(t => t.id === rent.tableId);
+                    state.transactions.unshift({
+                        id: generateId('tx'),
+                        timestamp: new Date().toISOString(),
+                        category: 'Pool',
+                        detail: `Cierre y Saldo ${table ? table.name : ''} - ${rent.client}`,
+                        method: 'Efectivo',
+                        amount: balance
+                    });
+                    speak(`Mesa retirada y saldo de ${balance} pesos cobrado`);
+                } else {
+                    speak('Mesa retirada y disponible');
+                }
+
+                state.rentals = state.rentals.filter(r => r.id !== rentalId);
+                saveState();
+                renderPoolView();
+                showToast('Mesa liberada y disponible para nuevo alquiler', 'success');
+            });
+        }
+
+        // =========================================================================
+        // MÓDULO 3: CUENTA CORRIENTE / FIADOS DEL KIOSCO
+        // =========================================================================
+        function addFiado(event) {
+            event.preventDefault();
+            const client = document.getElementById('fiado-client').value.trim();
+            const amount = Number(document.getElementById('fiado-amount').value);
+            const note = document.getElementById('fiado-note').value.trim();
+            if (!client || !Number.isFinite(amount) || amount <= 0) {
+                showToast('Completá un cliente y un importe válido', 'error');
+                return;
+            }
+            state.fiados.unshift({
+                id: generateId('fiado'),
+                client,
+                amount,
+                paid: 0,
+                note,
+                date: new Date().toISOString(),
+                status: 'pending'
+            });
+            saveState();
+            event.target.reset();
+            renderFiados();
+            showToast('Fiado anotado correctamente', 'success');
+        }
+
+        function renderFiados() {
+            const pending = state.fiados.filter(f => f.status !== 'paid');
+            const paid = state.fiados.filter(f => f.status === 'paid');
+            const total = pending.reduce((sum, f) => sum + Math.max(0, Number(f.amount) - Number(f.paid || 0)), 0);
+            document.getElementById('fiados-total').textContent = formatARS(total);
+            document.getElementById('fiados-count').textContent = `${pending.length} cuentas pendientes`;
+            const pendingList = document.getElementById('fiados-list');
+            const paidList = document.getElementById('fiados-paid-list');
+            pendingList.innerHTML = pending.length ? pending.map(f => {
+                const balance = Math.max(0, Number(f.amount) - Number(f.paid || 0));
+                const date = new Date(f.date).toLocaleDateString('es-AR');
+                return `<div class="p-3 rounded-xl border border-rose-500/20 bg-rose-950/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="font-bold text-white">${escapeHtml(f.client)}</div>
+                        <div class="text-xs text-slate-400">${date}${f.note ? ' · ' + escapeHtml(f.note) : ''}</div>
+                        <div class="text-xs text-slate-400 mt-1">Original: ${formatARS(f.amount)} · Pagó: ${formatARS(f.paid || 0)}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="text-right mr-2"><div class="text-[10px] text-slate-400">Debe</div><div class="font-extrabold text-rose-400">${formatARS(balance)}</div></div>
+                        <button onclick="registerFiadoPayment('${f.id}')" class="px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">Cobrar</button>
+                        <button onclick="deleteFiado('${f.id}')" class="px-3 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Borrar</button>
+                    </div>
+                </div>`;
+            }).join('') : '<p class="text-sm text-slate-500 py-4 text-center">No hay fiados pendientes.</p>';
+            paidList.innerHTML = paid.length ? paid.map(f => `<div class="p-3 rounded-xl bg-emerald-950/15 border border-emerald-500/20 flex justify-between gap-3">
+                <div><div class="font-semibold text-white">${escapeHtml(f.client)}</div><div class="text-xs text-slate-400">${f.note ? escapeHtml(f.note) + ' · ' : ''}Cancelado</div></div>
+                <div class="font-bold text-emerald-300">${formatARS(f.amount)}</div>
+            </div>`).join('') : '<p class="text-sm text-slate-500 py-2">Todavía no hay cuentas canceladas.</p>';
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function registerFiadoPayment(id) {
+            const fiado = state.fiados.find(f => f.id === id);
+            if (!fiado) return;
+            const balance = Math.max(0, Number(fiado.amount) - Number(fiado.paid || 0));
+            const raw = prompt(`Saldo pendiente de ${fiado.client}: ${formatARS(balance)}. ¿Cuánto te pagó?`, String(balance));
+            if (raw === null) return;
+            const payment = Number(raw);
+            if (!Number.isFinite(payment) || payment <= 0 || payment > balance) {
+                showToast('Ingresá un pago mayor a cero y no superior al saldo', 'error');
+                return;
+            }
+            fiado.paid = Number(fiado.paid || 0) + payment;
+            if (fiado.paid >= fiado.amount) fiado.status = 'paid';
+            saveState();
+            renderFiados();
+            showToast(fiado.status === 'paid' ? 'Cuenta cancelada' : 'Pago parcial registrado', 'success');
+        }
+
+        function deleteFiado(id) {
+            if (!confirm('¿Seguro que querés borrar este registro de fiado?')) return;
+            state.fiados = state.fiados.filter(f => f.id !== id);
+            saveState();
+            renderFiados();
+            showToast('Registro borrado', 'info');
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        // =========================================================================
+        // MÓDULO 3: CAJA Y RESUMEN DEL DÍA
+        // =========================================================================
+        function renderCaja() {
+            let drinksTotal = 0, drinksCount = 0;
+            let poolTotal = 0, poolCount = 0;
+            let cashTotal = 0, digitalTotal = 0;
+
+            state.transactions.forEach(tx => {
+                if (tx.category === 'Bebidas') {
+                    drinksTotal += tx.amount;
+                    drinksCount++;
+                } else {
+                    poolTotal += tx.amount;
+                    poolCount++;
+                }
+
+                if (tx.method === 'Efectivo') {
+                    cashTotal += tx.amount;
+                } else {
+                    digitalTotal += tx.amount;
+                }
+            });
+
+            const grandTotal = drinksTotal + poolTotal;
+
+            document.getElementById('kpi-drinks').textContent = formatARS(drinksTotal);
+            document.getElementById('kpi-drinks-count').textContent = `${drinksCount} ventas registradas`;
+            document.getElementById('kpi-pool').textContent = formatARS(poolTotal);
+            document.getElementById('kpi-pool-count').textContent = `${poolCount} cobros de pool`;
+            document.getElementById('kpi-cash').textContent = formatARS(cashTotal);
+            document.getElementById('kpi-digital').textContent = formatARS(digitalTotal);
+            document.getElementById('kpi-total').textContent = formatARS(grandTotal);
+
+            // Filtrar tabla
+            const filter = document.getElementById('caja-filter').value;
+            const filteredTx = state.transactions.filter(tx => filter === 'all' || tx.category === filter);
+
+            const tbody = document.getElementById('caja-transactions-body');
+            if (filteredTx.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-10 text-center text-slate-500 text-xs">
+                            No hay movimientos registrados en este filtro.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filteredTx.map(tx => {
+                const timeStr = new Date(tx.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+                const isBeer = tx.category === 'Bebidas';
+                return `
+                    <tr class="hover:bg-slate-800/40 transition-colors">
+                        <td class="py-3 px-3 text-xs font-mono text-slate-400 whitespace-nowrap">${timeStr}</td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                                isBeer ? 'bg-beer/20 text-beer' : 'bg-pool/20 text-pool'
+                            }">
+                                ${isBeer ? '🍺 Bebidas' : '🎱 Pool'}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-xs text-slate-200 max-w-xs truncate" title="${tx.detail}">${tx.detail}</td>
+                        <td class="py-3 px-3 text-xs text-slate-400 whitespace-nowrap">${tx.method}</td>
+                        <td class="py-3 px-3 text-right font-extrabold text-sm ${isBeer ? 'text-beer' : 'text-pool'} whitespace-nowrap">
+                            ${formatARS(tx.amount)}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function buildSummaryText() {
+            let drinksTotal = 0, poolTotal = 0, cashTotal = 0, digitalTotal = 0;
+            state.transactions.forEach(tx => {
+                if (tx.category === 'Bebidas') drinksTotal += tx.amount;
+                else poolTotal += tx.amount;
+                if (tx.method === 'Efectivo') cashTotal += tx.amount;
+                else digitalTotal += tx.amount;
+            });
+            const today = new Date().toLocaleDateString('es-AR');
+            return `📊 *CIERRE DE CAJA - POOL & DRINKS 24HS* (${today})\n` +
+                   `🍺 Kiosco Bebidas: ${formatARS(drinksTotal)}\n` +
+                   `🎱 Alquileres Pool: ${formatARS(poolTotal)}\n` +
+                   `💵 Efectivo: ${formatARS(cashTotal)}\n` +
+                   `📱 Mercado Pago / Tarjeta: ${formatARS(digitalTotal)}\n` +
+                   `💰 *TOTAL GENERAL: ${formatARS(drinksTotal + poolTotal)}*\n` +
+                   `📝 Operaciones totales: ${state.transactions.length}`;
+        }
+
+        function exportCajaSummary() {
+            const text = buildSummaryText();
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Resumen de caja copiado al portapapeles', 'success');
+        }
+
+        function openCloseRegisterModal() {
+            openConfirmModal(
+                'Cerrar y Reiniciar Caja del Día',
+                'Se copiará el resumen al portapapeles y se pondrán en cero los movimientos de caja de este turno (los alquileres activos y el stock se mantienen). ¿Continuar?',
+                () => {
+                    exportCajaSummary();
+                    state.transactions = [];
+                    saveState();
+                    renderCaja();
+                    speak('Caja cerrada y reiniciada para nuevo turno');
+                    showToast('Caja reiniciada. Resumen copiado.', 'info');
+                }
+            );
+        }
+
+        // --- MODAL DE CONFIRMACIÓN GENÉRICO ---
+        let confirmCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            yesBtn.onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        // --- RELOJ EN VIVO ---
+        function updateClock() {
+            const now = new Date();
+            const clockEl = document.getElementById('live-clock');
+            const dateEl = document.getElementById('live-date');
+            if (clockEl) {
+                clockEl.textContent = now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            }
+            if (dateEl) {
+                dateEl.textContent = now.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' });
+            }
+        }
+
+        // --- INICIALIZACIÓN ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateVoiceUI();
+            renderCategories();
+            renderCatalog();
+            renderCart();
+            updateActiveRentalsBadge();
+            updateClock();
+            setInterval(updateClock, 1000);
+            // Actualizar estados visuales de vencimiento de alquileres cada minuto
+            setInterval(() => {
+                if (!document.getElementById('view-pool').classList.contains('hidden')) {
+                    renderActiveRentals();
+                }
+            }, 60000);
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
